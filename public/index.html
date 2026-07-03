@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lexical Analyzer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ─── Navigation ─────────────────────────────────────────────────── -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M7 7l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M13 7l-3 3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="nav-title">Lexical Analyzer</span>
+      </div>
+      <div class="nav-actions">
+        <button id="themeToggle" class="btn-icon" title="Toggle theme" aria-label="Toggle theme">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" class="theme-icon-light">
+            <circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.93 4.93l1.41 1.41M13.66 13.66l1.41 1.41M4.93 15.07l1.41-1.41M13.66 6.34l1.41-1.41" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" class="theme-icon-dark">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── Main Content ───────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- ─── Input Section ────────────────────────────────────────────── -->
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">Source Code</h2>
+        <div class="section-badge">.txt .py .cpp .java .js .ts .docx</div>
+      </div>
+
+      <div class="input-group">
+        <textarea
+          id="codeInput"
+          class="code-input"
+          placeholder="Paste your source code here..."
+          spellcheck="false"
+          autocomplete="off"
+        ></textarea>
+
+        <div class="input-toolbar">
+          <div class="file-upload">
+            <input type="file" id="fileInput" accept=".txt,.py,.cpp,.c,.java,.js,.ts,.cs,.go,.rs,.php,.rb,.swift,.kt,.docx,.h,.hpp" hidden>
+            <div class="file-upload-trigger">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <rect x="3" y="3" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <span id="fileName">Upload file</span>
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button id="clearBtn" class="btn btn-secondary">Clear</button>
+            <button id="convertBtn" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 3l12 7-12 7V3z" fill="currentColor"/>
+              </svg>
+              Analyze
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Loading ──────────────────────────────────────────────────── -->
+    <div id="loadingIndicator" class="loading" hidden>
+      <div class="spinner"></div>
+      <span>Analyzing source code...</span>
+    </div>
+
+    <!-- ─── Error ────────────────────────────────────────────────────── -->
+    <div id="errorMessage" class="alert alert-error" hidden>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M10 6v5M10 13.5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span id="errorText"></span>
+      <button class="alert-close" id="alertCloseBtn">&times;</button>
+    </div>
+
+    <!-- ─── Metrics ──────────────────────────────────────────────────── -->
+    <div id="statsPanel" class="metrics" hidden>
+      <div class="metric">
+        <span class="metric-value" id="statTotal">0</span>
+        <span class="metric-label">Tokens</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value" id="statLines">0</span>
+        <span class="metric-label">Lines</span>
+      </div>
+      <div class="metric">
+        <span class="metric-value" id="statKeywords">0</span>
+        <span class="metric-label">Keywords</span>
+      </div>
+      <div class="metric metric-error">
+        <span class="metric-value" id="statErrors">0</span>
+        <span class="metric-label">Errors</span>
+      </div>
+    </div>
+
+    <!-- ─── Results ──────────────────────────────────────────────────── -->
+    <section id="resultsPanel" class="section" hidden>
+      <div class="section-header">
+        <h2 class="section-title">Results</h2>
+        <div class="results-actions">
+          <button id="copyBtn" class="btn btn-secondary btn-sm">Copy</button>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="table" id="resultsTable">
+          <thead>
+            <tr>
+              <th data-sort="lexeme" class="sortable">Lexeme <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="type" class="sortable">Token Type <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="line" class="sortable">Line <span class="sort-icon">&#8597;</span></th>
+              <th data-sort="col" class="sortable">Col <span class="sort-icon">&#8597;</span></th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span id="resultCount" class="table-count"></span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ─── Footer ─────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <span>Lexical Analyzer &middot; Computer Science Year 3</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
